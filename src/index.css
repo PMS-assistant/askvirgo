@@ -727,29 +727,6 @@ select option {
     .pt-threads { border-right: 0; }
     .pt-toast { left: 12px; right: 12px; width: auto; }
 
-    /* Phones: the demo becomes a phone-sized app. The screens pan inside a
-       fixed window (ProductTour's camera), the side menu becomes a bottom tab
-       bar, and the drafted emails rise up as a bottom sheet. */
-    .pt-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: min(640px, 76svh); min-height: 0; border-radius: 22px; }
-    .pt-main { grid-row: 1; min-height: 0; }
-    .pt-top { padding: 12px 16px; font-size: 13px; }
-    .pt-screens { overflow: hidden; }
-    .pt-screen { padding: 16px 14px 20px; will-change: transform; }
-    .pt-side { display: flex; grid-row: 2; justify-content: space-around; gap: 0; padding: 6px 4px 8px; border-right: 0; border-top: 1px solid var(--line-soft); background: var(--surface); }
-    .pt-side .pt-dots, .pt-side .pt-logo,
-    .pt-nav[data-nav="rep"], .pt-nav[data-nav="int"], .pt-nav[data-nav="arch"] { display: none; }
-    .pt-nav { position: relative; flex-direction: column; gap: 3px; font-size: 10.5px; padding: 6px 10px; }
-    .pt-nav svg { width: 18px; height: 18px; }
-    .pt-count { position: absolute; top: 1px; right: 6px; margin: 0; padding: 0 5px; font-size: 9.5px; }
-    .pt-inbox { border: 0; border-radius: 0; overflow: visible; }
-    .pt-toast { bottom: 72px; }
-    .pt-drawer { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 86%; overflow: hidden; border-left: 0; border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; box-shadow: 0 -24px 50px rgba(15, 27, 51, 0.14); padding: 18px 16px 16px; transform: translateY(105%); }
-    .pt-drawer::before { content: ""; justify-self: center; width: 38px; height: 4px; border-radius: 999px; background: var(--line); margin: -8px 0 2px; }
-    .pt-drawer-on { transform: none; }
-    .pt-drawer-body { min-height: 0; font-size: 13.5px; }
-    .pt-switch { white-space: nowrap; }
-    .pt-hotel { display: none; }
-    .pt-sample { white-space: nowrap; font-size: 9px; }
     .pt-tip { max-width: 62%; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -1057,9 +1034,6 @@ select option {
     .vi-trust span { align-items: flex-start; border-radius: 14px; padding: 12px; font-size: 13px; line-height: 1.35; }
     .vi-trust svg { margin-top: 1px; }
 
-    /* ---- Inside Virgo: heading closer to the phone-sized demo */
-    .pt-inner { gap: 20px; padding-top: 48px; padding-bottom: 48px; }
-
     /* ---- the logo band, scaled to a phone (zoom also shrinks the gaps) */
     .lr { padding: 26px 0; }
     .lr-list { gap: 44px; padding-right: 44px; }
@@ -1067,6 +1041,50 @@ select option {
     .lr-logo { transform: none; zoom: .6; }
     .lr-word { font-size: 22px; }
     .lr-suffix { font-size: 17px; }
+
+    /* ---- What Virgo is: one screen. Shorter drawing, promises as a light list */
+    .vi-inner { padding-bottom: 40px; gap: 18px; }
+    .vi-overlay { padding-top: 22px; gap: 12px; }
+    .vi-statement { font-size: 21px; }
+    .vi-scene { padding-bottom: min(90vw, 360px); }
+    .vi-trust { gap: 10px 14px; }
+    .vi-trust span { background: none; border: 0; border-radius: 0; padding: 0; font-size: 12.5px; }
+
+    /* ---- How Virgo works: one screen. A two-column bento; each picture sits
+       in the flow above its words instead of being pinned in place. */
+    .bn-inner { padding: 26px 16px 24px; gap: 12px; }
+    .bn-head h2 { margin-top: 4px; }
+    .bn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 10px; }
+    .bn-t1, .bn-t2, .bn-t3, .bn-t4, .bn-t5 { grid-column: auto; grid-row: auto; min-height: 0; }
+    .bn-t1 { grid-column: 1 / -1; }
+    .bn-tile { padding: 13px; border-radius: 18px; align-content: start; gap: 5px; }
+    .bn-tile h3 { font-size: 14.5px; line-height: 1.22; }
+    .bn-tile p { font-size: 12px; line-height: 1.42; }
+    .bn-flow { position: relative; left: auto; right: auto; top: auto; height: auto; min-height: 66px; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 6px; padding-right: 84px; margin-bottom: 4px; }
+    .bn-sys { position: static; font-size: 12px; padding: 4px 10px; }
+    .bn-core { top: 50%; right: 4px; transform: translateY(-50%); gap: 5px; }
+    .bn-core i { width: 42px; height: 42px; }
+    .bn-core span { font-size: 10.5px; padding: 2px 8px; }
+    .bn-brief { position: static; grid-template-columns: 1fr; gap: 3px; margin-bottom: 4px; }
+    .bn-brief-h { font-size: 10px; }
+    .bn-brief div { display: flex; align-items: baseline; gap: 6px; padding: 3px 8px; border-radius: 8px; }
+    .bn-brief b { font-size: 13.5px; min-width: 30px; }
+    .bn-brief span { font-size: 10.5px; }
+    .bn-fig { position: static; font-size: 24px; line-height: 1.2; }
+    .bn-fig u { text-underline-offset: 5px; text-decoration-thickness: 2px; }
+    .bn-fig sup { font-size: 11px; }
+    .bn-fig-note { position: static; justify-self: start; font-size: 10.5px; padding: 3px 8px; border-radius: 8px; margin-bottom: 4px; }
+    .bn-alert { position: static; gap: 5px; margin-bottom: 4px; }
+    .bn-alert-row { font-size: 11.5px; padding: 6px 9px; gap: 2px 7px; border-radius: 10px; }
+    .bn-alert-row em { font-size: 10.5px; }
+    .bn-alert-ok { font-size: 10.5px; padding: 2px 8px; }
+    .bn-chat { position: static; gap: 4px; margin-bottom: 4px; }
+    .bn-t5 .bn-chat { gap: 4px; }
+    .bn-c-in, .bn-c-out { font-size: 11.5px; padding: 5px 9px; }
+
+    /* ---- FAQ: all questions closed (Faq.tsx), tighter rows */
+    .fq-inner { padding-top: 40px; padding-bottom: 40px; gap: 18px; }
+    .fq-item summary { padding: 15px 2px; font-size: 15px; }
 
     /* ---- forms: 16px text so phones don't zoom in on focus */
     .ct-card input, .ct-card textarea, .iv-form input, .iv-form textarea { font-size: 16px !important; }
@@ -1077,5 +1095,172 @@ select option {
 
   @media (prefers-reduced-motion: reduce) {
     .mm, .mm-link, .mm-foot, .hv-photo, .hv-greet, .hv-line, .hv-copy p, .hv-actions, .hv-card { animation: none !important; }
+  }
+}
+
+/* ================= Inside Virgo on phones (MobileTour.tsx) =================
+   Only rendered at ≤760px. One screen tall: the heading, then a phone-sized
+   app whose three screens fit without scrolling. */
+@layer components {
+  .mt { scroll-margin-top: 76px; }
+  .mt-inner { padding: 28px 16px 36px; display: grid; gap: 14px; }
+  .mt-h { font-weight: 600; font-size: 28px; line-height: 1.05; letter-spacing: -0.025em; color: var(--ink); margin: 0 4px; }
+
+  .mt-app {
+    position: relative; overflow: hidden; display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+    height: clamp(560px, calc(100svh - 150px), 660px);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 26px;
+    box-shadow: 0 30px 60px rgba(15, 27, 51, 0.12), 0 2px 6px rgba(15, 27, 51, 0.04);
+  }
+  .mt-top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; font-size: 14px; color: var(--ink); }
+  .mt-top b { font-weight: 600; margin-right: auto; }
+  .mt-logo { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--pop) 0%, var(--primary) 55%, var(--ink) 125%); }
+  .mt-sample { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+  .mt-avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--surface); background: var(--ink); }
+
+  /* story-style tabs: tap to switch; the bar fills while a screen plays */
+  .mt-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 12px 10px; border-bottom: 1px solid var(--line-soft); }
+  .mt-tab { display: grid; gap: 7px; justify-items: center; background: none; border: 0; padding: 6px 2px 0; font: inherit; font-size: 12px; font-weight: 500; color: var(--muted); cursor: pointer; min-height: 44px; }
+  .mt-tab-l { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .mt-tab-on { color: var(--ink); }
+  .mt-tab-on svg { color: var(--primary); }
+  .mt-bar { width: 100%; height: 3px; border-radius: 999px; background: var(--line-soft); overflow: hidden; }
+  .mt-bar i { display: block; height: 100%; background: var(--primary); transform-origin: left; }
+
+  .mt-screen { position: relative; min-height: 0; animation: mt-in .45s ease both; }
+  @keyframes mt-in { from { opacity: 0; transform: translateY(8px); } }
+  .mt-pane { height: 100%; padding: 12px 14px 14px; display: grid; align-content: start; gap: 10px; }
+
+  /* the shared "appear" state: elements wait hidden, then rise in */
+  .mt-alert, .mt-sheet, .mt-q, .mt-chip, .mt-a, .mt-notes, .mt-caveat, .mt-thread, .mt-msg.mt-v, .mt-sys, .mt-tip {
+    opacity: 0; transform: translateY(8px); transition: opacity .4s ease, transform .4s ease;
+  }
+  .mt-on { opacity: 1 !important; transform: none !important; }
+
+  /* 1 · briefing */
+  .mt-greet { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--ink); }
+  .mt-greet u { text-decoration-color: var(--primary); text-underline-offset: 3px; }
+  .mt-greet em { font-style: normal; color: var(--primary-deep); }
+  .mt-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mt-kpi { display: grid; gap: 2px; border-radius: 14px; padding: 9px 11px; border: 1px solid var(--line-soft); }
+  .mt-k-sky { background: var(--sky-soft-bg); } .mt-k-mint { background: var(--mint-soft); }
+  .mt-k-amber { background: var(--amber-soft); } .mt-k-coral { background: var(--coral-soft); }
+  .mt-kpi-l { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ink-soft); }
+  .mt-k-sky svg { color: var(--steel); } .mt-k-mint svg { color: var(--mint-deep); }
+  .mt-k-amber svg { color: var(--amber-deep); } .mt-k-coral svg { color: var(--primary); }
+  .mt-kpi b { font-size: 21px; font-weight: 500; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .mt-kpi-n { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt-kpi-n em { font-style: normal; font-weight: 600; }
+  .mt-up { color: var(--mint-deep); } .mt-warn { color: var(--amber-deep); }
+
+  .mt-chart { border: 1px solid var(--line-soft); border-radius: 14px; padding: 9px 11px 7px; }
+  .mt-chart-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: var(--ink); }
+  .mt-chart-h b { font-weight: 600; }
+  .mt-chart-h span { font-size: 10.5px; color: var(--muted); }
+  .mt-bars { height: 58px; margin-top: 8px; display: flex; align-items: flex-end; gap: 4px; }
+  .mt-b { flex: 1; border-radius: 3px 3px 1px 1px; background: var(--bar-soft); transform-origin: bottom; }
+  .mt-b-now { background: var(--bar-now); } .mt-b-low { background: var(--bar-low); }
+  .mt-chart-x { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: var(--muted); }
+  .mt-chart-x span:first-child { color: var(--primary-deep); font-weight: 600; }
+
+  .mt-need { display: grid; gap: 7px; }
+  .mt-need-h { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--ink); }
+  .mt-need-h b { font-weight: 600; }
+  .mt-need-h span { font-size: 11px; font-weight: 600; color: var(--danger); background: var(--danger-soft); border-radius: 999px; padding: 0 7px; }
+  .mt-alert { display: flex; gap: 10px; align-items: flex-start; background: var(--danger-soft); border: 1px solid var(--danger-line); border-left-width: 3px; border-radius: 12px; padding: 9px 11px; }
+  .mt-alert > svg { color: var(--danger); flex-shrink: 0; margin-top: 2px; }
+  .mt-alert div { display: grid; gap: 1px; }
+  .mt-alert-tag { font-size: 10.5px; font-weight: 600; color: var(--danger); }
+  .mt-alert b { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.3; }
+  .mt-src { font-size: 10.5px; color: var(--muted); }
+  .mt-mini { display: grid; gap: 5px; }
+  .mt-mini span { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-soft); }
+  .mt-mini span:first-child svg { color: var(--amber-deep); }
+  .mt-mini span:last-child svg { color: var(--steel); }
+
+  /* the drafted email rises as a bottom sheet */
+  .mt-sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; gap: 8px; padding: 10px 16px 16px;
+    background: var(--surface); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+    box-shadow: 0 -20px 44px rgba(15, 27, 51, 0.14);
+    transform: translateY(105%); transition: transform .55s cubic-bezier(.2,.7,.2,1), opacity .3s ease;
+  }
+  .mt-grab { justify-self: center; width: 36px; height: 4px; border-radius: 999px; background: var(--line); }
+  .mt-sheet-h { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink); }
+  .mt-sheet-h svg { color: var(--primary); }
+  .mt-sheet-h b { font-weight: 600; }
+  .mt-sheet p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+  .mt-sheet-f { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mt-sheet-f > span:first-child { font-size: 10.5px; color: var(--muted); }
+  .mt-sheet-f > span:last-child { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; color: var(--surface); background: var(--ink); border-radius: 999px; padding: 7px 16px; transition: transform .15s ease, background-color .3s ease; }
+  .mt-sheet-f > span.mt-send { transform: scale(.94); }
+  .mt-sheet-f > span.mt-sent { background: var(--mint-deep); }
+
+  /* 2 · ask */
+  .mt-ask { grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100%; }
+  .mt-q { justify-self: end; max-width: 86%; background: var(--ink); color: var(--surface); border-radius: 16px 16px 4px 16px; padding: 9px 13px; font-size: 14px; line-height: 1.4; }
+  .mt-reading { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mt-chip { font-size: 11px; color: var(--ink-soft); background: var(--surface-alt); border: 1px solid var(--line-soft); border-radius: 999px; padding: 3px 9px; }
+  .mt-chip-off { color: var(--danger); background: var(--danger-soft); border: 1px dashed var(--danger-line); text-decoration: line-through; }
+  .mt-a { display: grid; align-content: start; gap: 8px; }
+  .mt-a-meta { font-size: 11px; color: var(--muted); }
+  .mt-a p { margin: 0; font-size: 17px; font-weight: 500; line-height: 1.38; letter-spacing: -0.01em; color: var(--ink); }
+  .mt-w { opacity: .12; transition: opacity .25s ease; }
+  .mt-w.mt-on { opacity: 1; }
+  .mt-notes { display: grid; gap: 4px; }
+  .mt-notes span { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink-soft); }
+  .mt-notes em { font-style: normal; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 600; color: var(--primary-deep); background: var(--primary-wash); }
+  .mt-caveat { font-size: 11.5px; color: var(--muted); }
+  .mt-askbar { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 6px 6px 14px; font-size: 13px; color: var(--faint); min-height: 44px; }
+  .mt-askbar > span:first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt-typing { border-color: var(--primary-line); box-shadow: 0 0 0 4px var(--primary-wash); color: var(--ink); }
+  .mt-caret { display: inline-block; width: 1.5px; height: 14px; margin-left: 1px; vertical-align: -2px; background: var(--ink); animation: hv-blink 1s steps(1) infinite; }
+  .mt-go { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--surface); background: var(--ink); }
+
+  /* 3 · inbox */
+  .mt-inbox { grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100%; gap: 9px; }
+  .mt-thread { display: grid; gap: 6px; border: 1px solid var(--line-soft); border-radius: 14px; padding: 10px 11px; }
+  .mt-thread-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--ink); }
+  .mt-thread-h b { font-weight: 600; }
+  .mt-st { font-size: 10.5px; font-weight: 600; border-radius: 999px; padding: 1px 8px; color: var(--amber-deep); background: var(--amber-wash); }
+  .mt-st-ok { color: var(--mint-deep); background: var(--mint-wash); }
+  .mt-st-danger { color: var(--danger); background: var(--danger-soft); }
+  .mt-msg { max-width: 88%; font-size: 13px; line-height: 1.4; padding: 7px 11px; color: var(--ink); }
+  .mt-g { justify-self: start; background: var(--surface-alt); border-radius: 14px 14px 14px 4px; }
+  .mt-v { justify-self: end; background: var(--mint-wash); border-radius: 14px 14px 4px 14px; }
+  .mt-sys { justify-self: end; display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 500; color: var(--primary-deep); background: var(--primary-wash); border-radius: 999px; padding: 2px 9px; }
+  .mt-sys-ok { color: var(--mint-deep); background: var(--mint-wash); }
+  .mt-switch-row { grid-row: 4; display: flex; align-items: center; gap: 10px; padding-top: 9px; border-top: 1px solid var(--line-soft); }
+  .mt-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+  .mt-switch i { position: relative; width: 30px; height: 17px; border-radius: 999px; background: var(--mint-deep); transition: box-shadow .3s ease; }
+  .mt-switch i::after { content: ""; position: absolute; right: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--surface); }
+  .mt-switch.mt-on i { box-shadow: 0 0 0 4px var(--mint-wash); }
+  .mt-tip { font-size: 11px; color: var(--surface); background: var(--ink); border-radius: 8px; padding: 4px 8px; }
+
+  /* Short phones (iPhone SE and similar): the window shrinks to the screen,
+     so the content tightens to match. Nothing important is dropped: the
+     struck-through "not connected" chip repeats the caveat below it, and the
+     two smaller alerts are counted in "Needs you today". */
+  @media (max-height: 760px) {
+    .mt-inner { padding-top: 18px; padding-bottom: 24px; gap: 10px; }
+    .mt-h { font-size: 24px; }
+    .mt-app { height: clamp(470px, calc(100svh - 124px), 640px); }
+    .mt-top { padding-top: 10px; padding-bottom: 6px; }
+    .mt-tabs { padding-bottom: 8px; }
+    .mt-pane { padding-top: 10px; gap: 8px; }
+    .mt-greet { font-size: 14px; }
+    .mt-kpi { padding: 7px 10px; }
+    .mt-kpi b { font-size: 19px; }
+    .mt-bars { height: 40px; }
+    .mt-mini { display: none; }
+    .mt-a p { font-size: 15.5px; }
+    .mt-reading .mt-chip-off { display: none; }
+    .mt-msg { font-size: 12.5px; padding: 6px 10px; }
+    .mt-thread { padding: 8px 10px; gap: 5px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mt-screen, .mt-caret { animation: none; }
+    .mt-alert, .mt-sheet, .mt-q, .mt-chip, .mt-a, .mt-notes, .mt-caveat, .mt-thread, .mt-msg, .mt-sys, .mt-tip, .mt-w, .mt-b { transition: none; }
   }
 }

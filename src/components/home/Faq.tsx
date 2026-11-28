@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { useIsPhone } from '../../lib/useIsPhone';
 
 /* FAQ: the questions a general manager or owner asks before a demo. Every
    answer is drawn from virgo.pdf (R1 read-only, R2 nothing kept, R3 sources,
@@ -24,6 +25,8 @@ const QA: { q: string; a: string }[] = [
 ];
 
 export default function Faq() {
+  // On phones every question starts closed, so the list fits one screen.
+  const phone = useIsPhone();
   return (
     <section id="faq" className="fq">
       <div className="fq-inner">
@@ -34,7 +37,7 @@ export default function Faq() {
         </div>
         <div className="fq-list">
           {QA.map(({ q, a }, i) => (
-            <details key={q} className="fq-item" open={i === 0}>
+            <details key={q} className="fq-item" open={i === 0 && !phone}>
               <summary>
                 <span>{q}</span>
                 <Plus size={18} aria-hidden className="fq-ico" />

@@ -1,6 +1,8 @@
 import Hero from '../components/home/Hero';
 import VirgoIntro from '../components/home/VirgoIntro';
 import ProductTour from '../components/home/ProductTour';
+import MobileTour from '../components/home/MobileTour';
+import { useIsPhone } from '../lib/useIsPhone';
 import LogoRunner from '../components/home/LogoRunner';
 import HowVirgoWorks from '../components/home/HowVirgoWorks';
 import Faq from '../components/home/Faq';
@@ -8,6 +10,7 @@ import VirgoPilotCTA from '../components/virgo/VirgoPilotCTA';
 import ScrollColorWash from '../components/home/ScrollColorWash';
 
 export default function HomePage() {
+  const phone = useIsPhone();
   return (
     <>
       {/* Renders nothing — drives the --wash token as you scroll, so the
@@ -21,8 +24,9 @@ export default function HomePage() {
           Carries the #virgo anchor the navbar's "Product" link uses. */}
       <VirgoIntro />
 
-      {/* Inside Virgo: an automatic tour of the real product's screens. */}
-      <ProductTour />
+      {/* Inside Virgo: an automatic tour of the real product's screens. Phones
+          get their own version that fits one screen (MobileTour). */}
+      {phone ? <MobileTour /> : <ProductTour />}
 
       {/* The PMS logos, scrolling continuously. No heading. */}
       <LogoRunner />
