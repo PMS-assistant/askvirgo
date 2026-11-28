@@ -123,13 +123,28 @@ export default function ProductTour() {
     const typed = q('[data-typed]');
     const screensEl = q('.pt-screens');
 
-    // Centre of an element in the app's own coordinates (unaffected by transforms).
-    const centre = (sel: string) => () => {
+    /* Phones: the window is a phone-sized screen, shorter than the screens
+       inside it, so a "camera" pans each screen to keep what Sarah is doing in
+       view, the way a phone screen recording scrolls. `cam` is how far the
+       active screen is panned; on wider screens it stays 0. */
+    let cam = 0, lastT = -1;
+    const phone = () => window.matchMedia('(max-width: 760px)').matches;
+
+    // Centre of an element in the app's own coordinates (offsets ignore
+    // transforms, so this is where it sits before the camera pans).
+    const rawCentre = (sel: string) => {
       let el = app.querySelector<HTMLElement>(sel);
-      if (!el) return { x: app.clientWidth * 0.6, y: app.clientHeight * 0.6 };
+      if (!el || !el.offsetParent) return null;
+      const inScreen = !!screensEl?.contains(el);
       let x = el.offsetWidth / 2, y = el.offsetHeight / 2;
       while (el && el !== app) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent as HTMLElement | null; }
-      return { x, y };
+      return { x, y, inScreen };
+    };
+    // Where it shows on screen, after the camera.
+    const centre = (sel: string) => () => {
+      const c = rawCentre(sel);
+      if (!c) return { x: app.clientWidth * 0.6, y: app.clientHeight * 0.6 };
+      return { x: c.x, y: c.inScreen ? c.y - cam : c.y };
     };
     const corner = () => ({ x: app.clientWidth * 0.84, y: app.clientHeight * 0.86 });
     // [time, place]: the cursor glides between consecutive waypoints along a gentle arc.
@@ -149,6 +164,33 @@ export default function ProductTour() {
     const mtWords = qa('[data-drawer="mt"] .pt-dw');
     const D = 4.9; // the ask and inbox chapters start this much later than the briefing's extra beat
 
+    // What the camera should centre on at time t: the next place the cursor
+    // is heading, so the screen pans just ahead of it.
+    const FOCUS: [number, string][] = [
+      [0, ''], [2.4, '[data-at="alert"]'], [8.6, '[data-at="act-hk"]'], [12.0, '[data-at="send-hk"]'], [14.6, '[data-at="alert"]'],
+      [17.0, '[data-at="askbar"]'], [21.6, '.pt-answer'], [27.1, '[data-thread="108"]'], [28.0, '[data-convo="108"]'],
+      [30.6, '[data-at="t312"]'], [31.6, '[data-convo="312"]'], [33.6, '[data-at="act-mt"]'], [40.4, '[data-at="switch"]'],
+    ];
+    const panCamera = (t: number, screen: string) => {
+      const active = q(`.pt-screen[data-screen="${screen}"]`);
+      if (!phone() || !screensEl || !active) {
+        if (cam !== 0) { cam = 0; qa('.pt-screen').forEach(el => { el.style.transform = ''; }); }
+        return;
+      }
+      let sel = '';
+      for (const [at, f] of FOCUS) if (t >= at) sel = f;
+      const view = screensEl.clientHeight;
+      const max = Math.max(0, active.offsetHeight - view);
+      const c = sel ? rawCentre(sel) : null;
+      // Something outside the screens (the email sheet): hold still.
+      const goal = c && !c.inScreen ? cam : c ? Math.min(max, Math.max(0, c.y - screensEl.offsetTop - view * 0.45)) : 0;
+      // Ease towards the goal; jump on a cut (new chapter or the loop restarting).
+      const dt = lastT < 0 || t < lastT ? 1 : Math.min(1, (t - lastT) * 3.2);
+      cam = t < 0.9 || dt >= 1 ? goal : cam + (goal - cam) * dt;
+      lastT = t;
+      qa('.pt-screen').forEach(el => { el.style.transform = el === active ? `translateY(${-cam}px)` : ''; });
+    };
+
     const render = (t: number) => {
       // a short fade at the loop point, like a cut between takes
       if (screensEl) screensEl.style.opacity = String(Math.min(seg(t, 0.45, 0.8), 1 - seg(t, DUR - 0.5, DUR - 0.05)));
@@ -157,6 +199,7 @@ export default function ProductTour() {
       qa('.pt-screen').forEach(el => tog(el, 'pt-screen-on', el.dataset.screen === screen));
       qa('.pt-nav').forEach(n => tog(n, 'pt-nav-on', n.dataset.nav === screen));
       setText(q('[data-title]'), screen === 'briefing' ? 'Today’s Briefing' : screen === 'ask' ? 'Ask Virgo' : 'Guest inbox');
+      panCamera(t, screen);
 
       // 1 · briefing: numbers count in, chart draws, the alert opens and a warning arrives
       const k = easeIO(seg(t, 0.4, 2.2));
@@ -288,7 +331,7 @@ export default function ProductTour() {
 
             <div className="pt-main" aria-hidden>
               <div className="pt-top">
-                <span><b data-title>Today’s Briefing</b> · The Meridian</span>
+                <span><b data-title>Today’s Briefing</b><span className="pt-hotel"> · The Meridian</span></span>
                 <span className="pt-top-r">
                   <span className="pt-sample">Sample data</span>
                   <span className="pt-avatar" title="Sarah · General manager">S</span>

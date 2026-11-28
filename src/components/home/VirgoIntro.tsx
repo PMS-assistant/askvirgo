@@ -74,6 +74,7 @@ export default function VirgoIntro() {
   const sceneRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const statementRef = useRef<HTMLParagraphElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLDivElement>(null);
   const captionRef = useRef<HTMLSpanElement>(null);
   const labelRefs = useRef<(HTMLSpanElement | null)[]>([]);
@@ -89,6 +90,9 @@ export default function VirgoIntro() {
     const reduce = prefersReducedMotion();
     const rand = seeded(42);
     let w = 0, h = 0, dpr = 1, cx = 0, cy = 0, R = 0;
+    // On phones the statement sits above the drawing instead of over it, so
+    // the scene is drawn in the area below it (from `top` down).
+    let top = 0;
     let clusters: { x: number; y: number }[] = [];
     let P: Particle[] = [];
     let start = 0;
@@ -101,8 +105,11 @@ export default function VirgoIntro() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = w * dpr; canvas.height = h * dpr;
       const wide = w > 760;
-      cx = wide ? w * 0.72 : w * 0.5; cy = wide ? h * 0.5 : h * 0.63;
-      R = wide ? Math.min(h * 0.44, w * 0.24) : Math.min(w * 0.44, h * 0.28);
+      const ov = overlayRef.current;
+      top = wide || !ov ? 0 : ov.offsetTop + ov.offsetHeight + 8;
+      const area = h - top;
+      cx = wide ? w * 0.72 : w * 0.5; cy = wide ? h * 0.5 : top + area * 0.48;
+      R = wide ? Math.min(h * 0.44, w * 0.24) : Math.min(w * 0.37, area * 0.4);
       clusters = SYSTEMS.map((_, i) => {
         const a = -Math.PI / 2 + (i / SYSTEMS.length) * Math.PI * 2;
         return { x: cx + Math.cos(a) * R * 0.9, y: cy + Math.sin(a) * R * 0.9 };
@@ -146,7 +153,7 @@ export default function VirgoIntro() {
       for (const p of P) {
         if (fade <= 0) break;
         const dx = p.sx * w + Math.sin(clock * p.sp + p.ph) * 18;
-        const dy = p.sy * h + Math.cos(clock * p.sp * 0.8 + p.ph) * 14;
+        const dy = top + p.sy * (h - top) + Math.cos(clock * p.sp * 0.8 + p.ph) * 14;
         const cl = clusters[p.c];
         const kx = cl.x + p.gx + Math.sin(clock + p.ph) * 3;
         const ky = cl.y + p.gy + Math.cos(clock + p.ph) * 3;
@@ -197,7 +204,9 @@ export default function VirgoIntro() {
       if (captionRef.current && captionRef.current.textContent !== cap) captionRef.current.textContent = cap;
       labelRefs.current.forEach((l, i) => {
         if (!l) return;
-        l.style.left = clusters[i].x + 'px';
+        // keep each label wholly inside the scene
+        const half = l.offsetWidth / 2 + 4;
+        l.style.left = Math.min(w - half, Math.max(half, clusters[i].x)) + 'px';
         l.style.top = clusters[i].y - 30 + 'px';
         l.classList.toggle('show', t > 2.2 + i * 0.12 && t < 3.9);
       });
@@ -282,7 +291,7 @@ export default function VirgoIntro() {
         <div ref={sceneRef} className="vi-scene">
           <canvas ref={canvasRef} aria-hidden />
 
-          <div className="vi-overlay">
+          <div ref={overlayRef} className="vi-overlay">
             <span className="vi-eyebrow">What Virgo is</span>
             <p ref={statementRef} className="vi-statement">
               {WORDS.map((word, i) => (

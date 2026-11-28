@@ -96,6 +96,8 @@ export default function Hero() {
 
   return (
     <section ref={rootRef} className="hv">
+      {/* Phones only: the photo on its own layer, so it can settle in with a slow zoom. */}
+      <div className="hv-photo" aria-hidden />
       <div className="hv-inner">
         <div className="hv-copy">
           <h1>

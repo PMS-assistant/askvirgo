@@ -726,6 +726,31 @@ select option {
     .pt-inbox { grid-template-columns: 1fr; height: auto; }
     .pt-threads { border-right: 0; }
     .pt-toast { left: 12px; right: 12px; width: auto; }
+
+    /* Phones: the demo becomes a phone-sized app. The screens pan inside a
+       fixed window (ProductTour's camera), the side menu becomes a bottom tab
+       bar, and the drafted emails rise up as a bottom sheet. */
+    .pt-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: min(640px, 76svh); min-height: 0; border-radius: 22px; }
+    .pt-main { grid-row: 1; min-height: 0; }
+    .pt-top { padding: 12px 16px; font-size: 13px; }
+    .pt-screens { overflow: hidden; }
+    .pt-screen { padding: 16px 14px 20px; will-change: transform; }
+    .pt-side { display: flex; grid-row: 2; justify-content: space-around; gap: 0; padding: 6px 4px 8px; border-right: 0; border-top: 1px solid var(--line-soft); background: var(--surface); }
+    .pt-side .pt-dots, .pt-side .pt-logo,
+    .pt-nav[data-nav="rep"], .pt-nav[data-nav="int"], .pt-nav[data-nav="arch"] { display: none; }
+    .pt-nav { position: relative; flex-direction: column; gap: 3px; font-size: 10.5px; padding: 6px 10px; }
+    .pt-nav svg { width: 18px; height: 18px; }
+    .pt-count { position: absolute; top: 1px; right: 6px; margin: 0; padding: 0 5px; font-size: 9.5px; }
+    .pt-inbox { border: 0; border-radius: 0; overflow: visible; }
+    .pt-toast { bottom: 72px; }
+    .pt-drawer { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 86%; overflow: hidden; border-left: 0; border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; box-shadow: 0 -24px 50px rgba(15, 27, 51, 0.14); padding: 18px 16px 16px; transform: translateY(105%); }
+    .pt-drawer::before { content: ""; justify-self: center; width: 38px; height: 4px; border-radius: 999px; background: var(--line); margin: -8px 0 2px; }
+    .pt-drawer-on { transform: none; }
+    .pt-drawer-body { min-height: 0; font-size: 13.5px; }
+    .pt-switch { white-space: nowrap; }
+    .pt-hotel { display: none; }
+    .pt-sample { white-space: nowrap; font-size: 9px; }
+    .pt-tip { max-width: 62%; }
   }
   @media (prefers-reduced-motion: reduce) {
     .pt-screen, .pt-nav, .pt-drawer, .pt-dw, .pt-act-c, .pt-bubble-q, .pt-reading span, .pt-w, .pt-notes, .pt-caveat, .pt-msg, .pt-sys, .pt-thread-new, .pt-convo, .pt-tip, .pt-att-item, .pt-more { transition: none; }
@@ -952,4 +977,105 @@ select option {
   .iv-done h2 { font-weight: 600; font-size: 21px; color: var(--ink); margin: 0; }
   .iv-done p { color: var(--muted); font-size: 14px; max-width: 34ch; margin: 0; }
   @media (max-width: 860px) { .iv-inner { grid-template-columns: 1fr; } }
+}
+
+/* ================= Phone (≤760px): the mobile version =================
+   One block so desktop is untouched. Clean and calm, with a few cinematic
+   moments that play on their own (never scroll-driven): the hero photo
+   settles in with a slow zoom and its lines rise in; the menu is a
+   full-screen sheet whose links rise one after another. Everything here
+   stops under reduced motion. */
+@layer components {
+  /* the menu sheet (Navbar.tsx) */
+  .mm {
+    position: fixed; left: 0; right: 0; top: 76px; bottom: 0; z-index: 49;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
+    padding: 12px 22px calc(28px + env(safe-area-inset-bottom));
+    background: var(--ground); overflow-y: auto; overscroll-behavior: contain;
+    animation: mm-fade .28s ease both;
+  }
+  .mm-links { display: grid; }
+  .mm-link {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 28px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); text-decoration: none;
+    padding: 16px 2px; border-bottom: 1px solid var(--line-soft);
+    animation: mm-rise .55s cubic-bezier(.2,.7,.2,1) both;
+  }
+  .mm-link svg { color: var(--primary); opacity: .9; }
+  .mm-link:active { color: var(--primary-deep); }
+  .mm-foot { display: grid; gap: 16px; justify-items: center; animation: mm-rise .55s cubic-bezier(.2,.7,.2,1) both; }
+  .mm-cta { width: 100%; justify-content: center; }
+  .mm-mail { font-size: 14px; color: var(--muted); text-decoration: none; }
+  @keyframes mm-fade { from { opacity: 0; } }
+  @keyframes mm-rise { from { opacity: 0; transform: translateY(18px); } }
+
+  .hv-photo { display: none; }
+
+  @media (max-width: 760px) {
+    /* ---- Hero: one full screen, words at the top, the card at the bottom,
+       the lobby showing between them. */
+    .hv { min-height: 100svh; background-image: none; background-color: var(--ground); }
+    .hv-photo {
+      display: block; position: absolute; inset: 0; z-index: 0;
+      background: url('/images/hero-lobby-1000.jpg') 62% center / cover no-repeat;
+      transform-origin: 60% 45%;
+      animation: hv-settle 2.8s cubic-bezier(.2,.65,.2,1) both;
+    }
+    .hv::before {
+      background:
+        linear-gradient(180deg, var(--veil-strong) 0%, var(--veil-strong) 30%, var(--veil-mid) 46%, var(--veil-soft) 66%, var(--veil-mid) 100%);
+    }
+    .hv-inner {
+      align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 36px;
+      padding: 28px 20px calc(22px + env(safe-area-inset-bottom));
+    }
+    .hv-copy h1 { font-size: 28px; line-height: 1.16; }
+    .hv-copy p { font-size: 15.5px; margin-top: 14px; }
+    .hv-actions { gap: 12px 22px; margin-top: 22px; }
+    .hv-actions .a1-btn { padding: 12px 22px; font-size: 15px; }
+    .hv-greet, .hv-line, .hv-copy p, .hv-actions, .hv-card { animation: hv-rise .9s cubic-bezier(.2,.7,.2,1) both; }
+    .hv-greet { animation-delay: .15s; }
+    .hv-line { animation-delay: .3s; }
+    .hv-copy p { animation-delay: .48s; }
+    .hv-actions { animation-delay: .62s; }
+    .hv-card { animation-delay: .85s; }
+    /* the card, lighter: the question and its answer, no row of chips */
+    .hv-card { gap: 10px; padding: 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.9); }
+    .hv-chips { display: none; }
+    .hv-answer-wrap { min-height: 118px; }
+
+    /* ---- What Virgo is: the statement above the drawing, not on top of it */
+    .vi-inner { padding-top: 12px; gap: 24px; }
+    .vi-scene { height: auto; padding-bottom: min(112vw, 470px); overflow: hidden; }
+    .vi-overlay { position: relative; left: auto; top: auto; right: auto; max-width: none; padding: 32px 0 0; gap: 14px; }
+    .vi-statement { font-size: 23px; line-height: 1.26; }
+    .vi-caption { left: 0; bottom: 6px; }
+    .vi-mark-orb { width: 72px; height: 72px; }
+    .vi-mark-name { font-size: 26px; }
+    /* four promises as a neat two-by-two */
+    .vi-trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .vi-trust span { align-items: flex-start; border-radius: 14px; padding: 12px; font-size: 13px; line-height: 1.35; }
+    .vi-trust svg { margin-top: 1px; }
+
+    /* ---- Inside Virgo: heading closer to the phone-sized demo */
+    .pt-inner { gap: 20px; padding-top: 48px; padding-bottom: 48px; }
+
+    /* ---- the logo band, scaled to a phone (zoom also shrinks the gaps) */
+    .lr { padding: 26px 0; }
+    .lr-list { gap: 44px; padding-right: 44px; }
+    .lr-list li { height: 40px; }
+    .lr-logo { transform: none; zoom: .6; }
+    .lr-word { font-size: 22px; }
+    .lr-suffix { font-size: 17px; }
+
+    /* ---- forms: 16px text so phones don't zoom in on focus */
+    .ct-card input, .ct-card textarea, .iv-form input, .iv-form textarea { font-size: 16px !important; }
+  }
+
+  @keyframes hv-settle { from { transform: scale(1.14); filter: saturate(.85); } to { transform: scale(1); filter: none; } }
+  @keyframes hv-rise { from { opacity: 0; transform: translateY(16px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mm, .mm-link, .mm-foot, .hv-photo, .hv-greet, .hv-line, .hv-copy p, .hv-actions, .hv-card { animation: none !important; }
+  }
 }

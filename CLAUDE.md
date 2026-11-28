@@ -231,3 +231,13 @@ Favicon is the Virgo orb (`public/favicon.svg`, plus `favicon-32.png`, `apple-to
 - **Since 2026-11-28** both forms POST JSON through `src/lib/enquiries.ts` to the AWS Lambda Function URL in `VITE_FORM_ENDPOINT` (never hardcode it): `{ type: "demo"|"investor", name, email, company, message, website }`. `website` is a hidden honeypot, always sent, normally empty. Demo sends the hotel name as `company`, Investors sends the organisation. On a non-2xx response the form shows the JSON `message`/`error` text, or a fallback that gives hello@askvirgo.co.uk. The forms no longer write to Supabase; the notes below describe the earlier setup.
 - `supabase/functions/notify-email` emails the owner (`NOTIFY_TO`, reply-to the visitor) and sends the visitor a thank-you from hello@askvirgo.co.uk via Amazon SES. Setup steps are in README "Enquiry emails". The old `notify-whatsapp` function is unused.
 - Amplify has `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` as app-level variables (added 2026-11-07), so the live forms save.
+
+## Mobile version (owner, 2026-11-28, branch `mobile-polish`)
+
+The owner wanted a complete, clean mobile version with cinematic touches that never feel clumsy, using the same colours. All phone styling is in one block at the end of `src/index.css` ("Phone (≤760px)"), so desktop is untouched. Effects play on their own, never driven by scrolling.
+
+- **Hero:** one full screen, words at the top, the "Try asking" card at the bottom, the lobby between them. The photo sits on its own layer (`.hv-photo`, phones only) and settles in with a slow zoom; the lines rise in one after another. No chip row on phones.
+- **Menu:** a full-screen sheet (portalled into `<body>`, because the header's backdrop blur traps fixed children) with large links that rise in, then Book a demo and the email. Body scroll is locked while open; Escape closes it.
+- **Constellation:** the statement sits above the drawing (VirgoIntro measures it and draws below it); labels are kept inside the scene; the four promises are a two-by-two grid.
+- **Inside Virgo:** a phone-sized app window. A camera in `ProductTour.tsx` (`panCamera`, `FOCUS`) pans each screen to follow what Sarah is doing, the side menu becomes a bottom tab bar, and the drafted emails rise as a bottom sheet.
+- Logo band scaled down; form fields are 16px so phones don't zoom on focus; the back-to-top button is desktop only.
