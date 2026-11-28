@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { ArrowRight, Menu, X } from 'lucide-react';
 
 /* Header: the Virgo mark, four links, an outlined Investors button and Book a demo. Product, Inside Virgo
    and How it works scroll to those sections of the homepage; About is its own
-   page. On phones the links open in a simple panel under the header. */
+   page. On phones the links open in a full-screen sheet under the header:
+   large links that rise in one after another, then Book a demo and
+   Investors. The page behind does not scroll while it is open. */
 
 const navLinks = [
   { name: 'Product', path: '/#virgo' },
@@ -46,7 +49,23 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  useEffect(() => { setOpen(false); }, [location.pathname, location.hash]);
+  useEffect(() => { setOpen(false); }, [location.pathname, location.hash, location.key]);
+
+  // While the sheet is open: no page scroll behind it, and Escape closes it.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onWide = () => { if (window.innerWidth >= 768) setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onWide);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onWide);
+    };
+  }, [open]);
 
   const solid = scrolled || open;
 
@@ -91,32 +110,34 @@ export default function Navbar() {
             onClick={() => setOpen(o => !o)}
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
+            aria-controls="mobile-menu"
           >
             {open ? <X size={22} /> : <Menu size={22} />}
           </button>
         </div>
       </div>
 
-      {open && (
-        <div className="md:hidden" style={{ padding: '4px clamp(18px, 3vw, 40px) 18px', display: 'grid' }}>
-          {navLinks.map(link => (
-            <Link
-              key={link.name}
-              to={link.path}
-              className="font-display"
-              style={{ fontSize: '22px', color: 'var(--ink)', textDecoration: 'none', padding: '12px 0', borderTop: '1px solid var(--line-soft)' }}
-            >
-              {link.name}
+      {/* Rendered into <body>: the header's backdrop blur would otherwise
+          trap a fixed-position sheet inside the header's own box. */}
+      {open && createPortal(
+        <div className="mm md:hidden" id="mobile-menu">
+          <div className="mm-links">
+            {/* "Ask Virgo" is a phone-only section of the homepage. */}
+            {[...navLinks.slice(0, 2), { name: 'Ask Virgo', path: '/#ask' }, ...navLinks.slice(2), { name: 'Investors', path: '/investors' }].map((link, i) => (
+              <Link key={link.name} to={link.path} className="mm-link" style={{ animationDelay: `${60 + i * 55}ms` }}>
+                {link.name}
+                <ArrowRight size={18} aria-hidden />
+              </Link>
+            ))}
+          </div>
+          <div className="mm-foot" style={{ animationDelay: '380ms' }}>
+            <Link to="/#pilot" className="a1-btn a1-btn-lg mm-cta">
+              Book a demo <ArrowRight size={17} aria-hidden />
             </Link>
-          ))}
-          <Link
-            to="/investors"
-            className="font-display"
-            style={{ fontSize: '22px', color: 'var(--ink)', textDecoration: 'none', padding: '12px 0', borderTop: '1px solid var(--line-soft)' }}
-          >
-            Investors
-          </Link>
-        </div>
+            <a href="mailto:hello@askvirgo.co.uk" className="mm-mail">hello@askvirgo.co.uk</a>
+          </div>
+        </div>,
+        document.body,
       )}
     </nav>
   );

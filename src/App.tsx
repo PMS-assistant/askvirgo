@@ -51,12 +51,14 @@ function App() {
 
         <Footer />
 
+        {/* Desktop only: on phones it sat over the content, and the sticky
+            header is always there to get back up. */}
         {showScrollTopButton && (
           <button
             ref={scrollTopRef}
             onClick={scrollToTop}
             aria-label="Back to top"
-            className="fixed bottom-8 left-8 z-50 w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 hover:-translate-y-0.5"
+            className="fixed bottom-8 left-8 z-50 w-12 h-12 rounded-full hidden md:flex items-center justify-center transition-all duration-300 hover:-translate-y-0.5"
             style={{
               background: 'var(--surface)',
               border: '1px solid var(--line)',
