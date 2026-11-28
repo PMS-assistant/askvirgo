@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
-import { submitEnquiry } from '../lib/enquiries';
+import { submitEnquiry, isValidEmail, honeypotStyle } from '../lib/enquiries';
 
 /* Investors: one short page with a four-question form (owner, 2026-11-07:
-   "only 3-4 questions, simple"). Saved as enquiry_type 'investor' in the same
-   table as demo requests; the owner is emailed and the visitor gets a
+   "only 3-4 questions, simple"). Sent as type 'investor' to the same
+   handler as demo requests; the owner is emailed and the visitor gets a
    thank-you. No funding stage, amounts or claims are stated on the page. */
 
-function isValidEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-}
+const EMPTY_FORM = { name: '', organisation: '', email: '', message: '', website: '' };
 
 export default function InvestorsPage() {
-  const [form, setForm] = useState({ name: '', organisation: '', email: '', message: '' });
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'invalid-email' | 'duplicate'>('idle');
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'invalid'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [sentName, setSentName] = useState('');
 
   useEffect(() => {
     const previous = document.title;
@@ -25,13 +25,27 @@ export default function InvestorsPage() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidEmail(form.email.trim())) { setStatus('invalid-email'); return; }
+    if (status === 'loading') return;
+    if (!form.name.trim() || !form.organisation.trim() || !isValidEmail(form.email)) { setStatus('invalid'); return; }
     setStatus('loading');
-    const result = await submitEnquiry({ type: 'investor', ...form });
-    setStatus(result === 'ok' ? 'success' : result);
+    const result = await submitEnquiry({
+      type: 'investor',
+      name: form.name,
+      email: form.email,
+      company: form.organisation,
+      message: form.message,
+      website: form.website,
+    });
+    if (!result.ok) { setErrorMessage(result.message); setStatus('error'); return; }
+    setSentName(form.name.trim().split(' ')[0]);
+    setForm(EMPTY_FORM);
+    setStatus('success');
   };
 
-  const first = form.name.trim().split(' ')[0];
+  const invalid = status === 'invalid';
+  const nameMissing = invalid && !form.name.trim();
+  const orgMissing = invalid && !form.organisation.trim();
+  const emailError = !invalid ? '' : !form.email.trim() ? 'Enter your email address.' : !isValidEmail(form.email) ? 'Enter a valid email address.' : '';
 
   return (
     <main className="iv">
@@ -49,38 +63,45 @@ export default function InvestorsPage() {
           {status === 'success' ? (
             <div className="iv-done">
               <span className="iv-tick" aria-hidden>✓</span>
-              <h2>{first ? `Thanks, ${first}.` : 'Thanks.'}</h2>
-              <p>Your investor enquiry is in. We’ve sent a confirmation to {form.email.trim()} and we’ll be in touch.</p>
+              <h2>{sentName ? `Thanks, ${sentName}.` : 'Thanks.'}</h2>
+              <p role="status">Thanks, we’ve received your details. Please check your inbox for a confirmation from hello@askvirgo.co.uk.</p>
             </div>
           ) : (
-            <form onSubmit={onSubmit} className="iv-form">
+            <form onSubmit={onSubmit} noValidate className="iv-form" style={{ position: 'relative' }}>
+              {/* Honeypot: off-screen and skipped by keyboard and screen readers. */}
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                value={form.website}
+                onChange={set('website')}
+                style={honeypotStyle}
+              />
               <label>
                 <span>Full name</span>
-                <input required value={form.name} onChange={set('name')} autoComplete="name" />
+                <input required value={form.name} onChange={set('name')} autoComplete="name" aria-invalid={nameMissing} />
+                {nameMissing && <em className="iv-err">Enter your name.</em>}
               </label>
               <label>
                 <span>Organisation or fund</span>
-                <input required value={form.organisation} onChange={set('organisation')} autoComplete="organization" />
+                <input required value={form.organisation} onChange={set('organisation')} autoComplete="organization" aria-invalid={orgMissing} />
+                {orgMissing && <em className="iv-err">Enter your organisation or fund.</em>}
               </label>
               <label>
                 <span>Email</span>
-                <input required type="email" value={form.email} onChange={set('email')} autoComplete="email" />
-                {status === 'invalid-email' && <em className="iv-err">Enter a valid email address.</em>}
+                <input required type="email" value={form.email} onChange={set('email')} autoComplete="email" aria-invalid={!!emailError} />
+                {emailError && <em className="iv-err">{emailError}</em>}
               </label>
               <label>
                 <span>Message <i>(optional)</i></span>
                 <textarea rows={4} value={form.message} onChange={set('message')} />
               </label>
-              <button type="submit" className="iv-btn" disabled={status === 'loading'}>
+              <button type="submit" className="iv-btn" disabled={status === 'loading'} aria-busy={status === 'loading'}>
                 {status === 'loading' ? 'Sending…' : 'Send investor enquiry'}
               </button>
-              {status === 'duplicate' && <p className="iv-err">We already have an enquiry from this email. We’ll be in touch.</p>}
-              {status === 'error' && (
-                <p className="iv-err">
-                  We couldn’t send that just now. Please email us at{' '}
-                  <a href="mailto:hello@askvirgo.co.uk">hello@askvirgo.co.uk</a> instead.
-                </p>
-              )}
+              {status === 'error' && <p className="iv-err" role="alert">{errorMessage}</p>}
             </form>
           )}
         </div>

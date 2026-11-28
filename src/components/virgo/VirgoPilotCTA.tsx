@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { submitEnquiry } from '../../lib/enquiries';
+import { submitEnquiry, isValidEmail as looksLikeEmail, honeypotStyle } from '../../lib/enquiries';
 import { useStaggerReveal, useReveal } from '../../lib/motion';
 
 function isValidEmail(email: string): boolean {
-  const re = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  if (!re.test(email)) return false;
+  if (!looksLikeEmail(email)) return false;
   const disposable = ['mailinator.com', 'tempmail.com', 'throwaway.email', 'guerrillamail.com', 'yopmail.com'];
-  const domain = email.split('@')[1]?.toLowerCase();
+  const domain = email.trim().split('@')[1]?.toLowerCase();
   return !disposable.includes(domain);
 }
+
+const EMPTY_FORM = { name: '', email: '', hotel: '', message: '', website: '' };
 
 const inputStyle: React.CSSProperties = {
   width: '100%',
@@ -24,8 +25,10 @@ const inputStyle: React.CSSProperties = {
 };
 
 export default function VirgoPilotCTA() {
-  const [formData, setFormData] = useState({ name: '', email: '', hotel: '', message: '' });
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'invalid-email' | 'duplicate'>('idle');
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'invalid'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [sentName, setSentName] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);
 
   const headerRef = useStaggerReveal<HTMLDivElement>({ y: 28, duration: 620, staggerDelay: 90 });
@@ -35,9 +38,11 @@ export default function VirgoPilotCTA() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (status === 'loading') return;
 
-    if (!isValidEmail(formData.email)) {
-      setStatus('invalid-email');
+    if (!formData.name.trim() || !isValidEmail(formData.email)) {
+      setEmailTouched(true);
+      setStatus('invalid');
       return;
     }
 
@@ -46,16 +51,24 @@ export default function VirgoPilotCTA() {
       type: 'demo',
       name: formData.name,
       email: formData.email,
-      hotel: formData.hotel,
+      company: formData.hotel,
       message: formData.message,
+      website: formData.website,
     });
-    if (result !== 'ok') {
-      setStatus(result);
+    if (!result.ok) {
+      setErrorMessage(result.message);
+      setStatus('error');
       return;
     }
 
+    setSentName(formData.name.trim().split(' ')[0]);
+    setFormData(EMPTY_FORM);
+    setEmailTouched(false);
     setStatus('success');
   };
+
+  const nameMissing = status === 'invalid' && !formData.name.trim();
+  const emailMissing = status === 'invalid' && !formData.email.trim();
 
   return (
     /* The ask, on the page colour like every other section: what to expect
@@ -89,25 +102,45 @@ export default function VirgoPilotCTA() {
                 </svg>
               </div>
               <h3 className="font-display" style={{ fontWeight: 700, fontSize: '21px', color: 'var(--ink)', marginBottom: '8px' }}>
-                {formData.name.trim() ? `Thanks, ${formData.name.trim().split(' ')[0]}.` : 'Thanks.'}
+                {sentName ? `Thanks, ${sentName}.` : 'Thanks.'}
               </h3>
-              <p className="font-body" style={{ fontSize: '14px', color: 'var(--muted)', maxWidth: '34ch', margin: '0 auto' }}>
-                Your demo request is in. We've sent a confirmation to {formData.email.trim()} and we'll be in touch.
+              <p role="status" className="font-body" style={{ fontSize: '14px', color: 'var(--muted)', maxWidth: '34ch', margin: '0 auto' }}>
+                Thanks, we've received your details. Please check your inbox for a confirmation from hello@askvirgo.co.uk.
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="font-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <form onSubmit={handleSubmit} noValidate className="font-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px', position: 'relative' }}>
+              {/* Honeypot: off-screen and skipped by keyboard and screen readers. */}
               <input
                 type="text"
-                placeholder="Name"
-                required
-                aria-label="Name"
-                value={formData.name}
-                onChange={e => setFormData(d => ({ ...d, name: e.target.value }))}
-                style={inputStyle}
-                onFocus={e => { e.target.style.borderColor = 'var(--primary)'; }}
-                onBlur={e => { e.target.style.borderColor = 'var(--line)'; }}
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                value={formData.website}
+                onChange={e => setFormData(d => ({ ...d, website: e.target.value }))}
+                style={honeypotStyle}
               />
+
+              <div>
+                <input
+                  type="text"
+                  placeholder="Name"
+                  required
+                  aria-label="Name"
+                  aria-invalid={nameMissing}
+                  value={formData.name}
+                  onChange={e => setFormData(d => ({ ...d, name: e.target.value }))}
+                  style={{ ...inputStyle, borderColor: nameMissing ? '#DC2626' : 'var(--line)' }}
+                  onFocus={e => { e.target.style.borderColor = 'var(--primary)'; }}
+                  onBlur={e => { e.target.style.borderColor = 'var(--line)'; }}
+                />
+                {nameMissing && (
+                  <p style={{ fontSize: '12.5px', color: '#DC2626', marginTop: '6px', marginLeft: '4px' }}>
+                    Enter your name.
+                  </p>
+                )}
+              </div>
 
               <div>
                 <input
@@ -115,6 +148,7 @@ export default function VirgoPilotCTA() {
                   placeholder="Email"
                   required
                   aria-label="Email"
+                  aria-invalid={(emailTouched || status === 'invalid') && !isValidEmail(formData.email)}
                   value={formData.email}
                   onChange={e => setFormData(d => ({ ...d, email: e.target.value }))}
                   onBlur={e => { setEmailTouched(true); e.target.style.borderColor = 'var(--line)'; }}
@@ -124,14 +158,13 @@ export default function VirgoPilotCTA() {
                     borderColor: emailTouched && !emailValid ? '#DC2626' : 'var(--line)',
                   }}
                 />
-                {((emailTouched && !emailValid) || status === 'invalid-email') && (
+                {emailMissing ? (
+                  <p style={{ fontSize: '12.5px', color: '#DC2626', marginTop: '6px', marginLeft: '4px' }}>
+                    Enter your email address.
+                  </p>
+                ) : ((emailTouched && !emailValid) || (status === 'invalid' && !isValidEmail(formData.email))) && (
                   <p style={{ fontSize: '12.5px', color: '#DC2626', marginTop: '6px', marginLeft: '4px' }}>
                     Enter a valid email address.
-                  </p>
-                )}
-                {status === 'duplicate' && (
-                  <p style={{ fontSize: '12.5px', color: '#B8760D', marginTop: '6px', marginLeft: '4px' }}>
-                    We already have a request from this email. We'll be in touch.
                   </p>
                 )}
               </div>
@@ -161,23 +194,18 @@ export default function VirgoPilotCTA() {
               <button
                 type="submit"
                 disabled={status === 'loading'}
+                aria-busy={status === 'loading'}
                 className="pill pill-primary"
                 style={{ width: '100%', marginTop: '4px', opacity: status === 'loading' ? 0.6 : 1 }}
               >
                 {status === 'loading' ? 'Sending…' : 'Book a demo'}
               </button>
 
-              {/* A failed submit used to be a dead end ("please try again" on a
-                  form that will fail again for the same reason). Handing over
-                  the address keeps the lead — the person came here to make
-                  contact, so the fallback has to be another way to do that. */}
+              {/* The server's own message when it sends one, otherwise a
+                  fallback that hands over the address so the lead isn't lost. */}
               {status === 'error' && (
-                <p style={{ fontSize: '12.5px', color: '#DC2626', textAlign: 'center', lineHeight: 1.5 }}>
-                  We couldn't send that just now. Please email us at{' '}
-                  <a href="mailto:hello@askvirgo.co.uk" style={{ color: '#DC2626', fontWeight: 600 }}>
-                    hello@askvirgo.co.uk
-                  </a>{' '}
-                  instead — we'll pick it up either way.
+                <p role="alert" style={{ fontSize: '12.5px', color: '#DC2626', textAlign: 'center', lineHeight: 1.5 }}>
+                  {errorMessage}
                 </p>
               )}
             </form>

@@ -1,15 +1,12 @@
-import { supabase, supabaseConfigured } from './supabase';
+/* Sends a website enquiry. Both forms (Book a demo on the homepage, and the
+   Investors page) POST JSON to the form handler (an AWS Lambda Function URL),
+   whose address comes from VITE_FORM_ENDPOINT. The handler emails the owner
+   and sends the visitor a confirmation from hello@askvirgo.co.uk.
 
-/* Saves a website enquiry. Both forms (Book a demo on the homepage, and the
-   Investors page) write to the same table; a database webhook then emails the
-   owner and sends the visitor a thank-you (supabase/functions/notify-email).
+   `website` is a honeypot: a hidden field people never see. It is always sent
+   (normally empty) so the handler can drop submissions where a bot filled it. */
 
-   The table name predates the Virgo rename and is kept to preserve rows.
-
-   If the enquiry_type / organisation columns are not there yet (the migration
-   20261107120000_enquiry_types.sql hasn't been applied), the insert is
-   retried with the old columns only and the type folded into the message, so
-   the form keeps working instead of failing. */
+import type { CSSProperties } from 'react';
 
 export type EnquiryType = 'demo' | 'investor';
 
@@ -17,40 +14,63 @@ export type Enquiry = {
   type: EnquiryType;
   name: string;
   email: string;
-  hotel?: string;
-  organisation?: string;
+  company?: string;
   message?: string;
+  website?: string;
 };
 
-export type EnquiryResult = 'ok' | 'duplicate' | 'error';
+export type EnquiryResult = { ok: true } | { ok: false; message: string };
 
-const MISSING_COLUMN = ['PGRST204', '42703'];
+export const FALLBACK_ERROR = 'Something went wrong. Please try again or email hello@askvirgo.co.uk.';
+
+export function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
+}
 
 export async function submitEnquiry(e: Enquiry): Promise<EnquiryResult> {
-  if (!supabaseConfigured) return 'error';
-  const email = e.email.toLowerCase().trim();
+  const endpoint = import.meta.env.VITE_FORM_ENDPOINT;
+  if (!endpoint) return { ok: false, message: FALLBACK_ERROR };
 
-  const full = {
-    enquiry_type: e.type,
+  const body = {
+    type: e.type,
     name: e.name.trim(),
-    email,
-    hotel_name: (e.hotel ?? '').trim(),
-    organisation: (e.organisation ?? '').trim(),
+    email: e.email.trim().toLowerCase(),
+    company: (e.company ?? '').trim(),
     message: (e.message ?? '').trim(),
+    website: e.website ?? '',
   };
 
-  let { error } = await supabase.from('vzir_pilot_signups').insert(full);
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return { ok: true };
 
-  if (error && MISSING_COLUMN.includes(error.code ?? '')) {
-    const label = e.type === 'investor' ? `[Investor enquiry${full.organisation ? ` · ${full.organisation}` : ''}] ` : '';
-    ({ error } = await supabase.from('vzir_pilot_signups').insert({
-      name: full.name,
-      email,
-      hotel_name: full.hotel_name || full.organisation,
-      message: label + full.message,
-    }));
+    let message = '';
+    try {
+      const data: unknown = await res.json();
+      if (data && typeof data === 'object') {
+        const d = data as Record<string, unknown>;
+        const text = d.message ?? d.error;
+        if (typeof text === 'string') message = text.trim();
+      }
+    } catch {
+      /* No JSON body; use the fallback. */
+    }
+    return { ok: false, message: message || FALLBACK_ERROR };
+  } catch {
+    return { ok: false, message: FALLBACK_ERROR };
   }
-
-  if (!error) return 'ok';
-  return error.code === '23505' ? 'duplicate' : 'error';
 }
+
+/* Inline style for the honeypot field: off-screen, so people never see it. */
+export const honeypotStyle: CSSProperties = {
+  position: 'absolute',
+  left: '-10000px',
+  top: 'auto',
+  width: '1px',
+  height: '1px',
+  overflow: 'hidden',
+};
