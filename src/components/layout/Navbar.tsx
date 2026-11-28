@@ -122,7 +122,8 @@ export default function Navbar() {
       {open && createPortal(
         <div className="mm md:hidden" id="mobile-menu">
           <div className="mm-links">
-            {[...navLinks, { name: 'Investors', path: '/investors' }].map((link, i) => (
+            {/* "Ask Virgo" is a phone-only section of the homepage. */}
+            {[...navLinks.slice(0, 2), { name: 'Ask Virgo', path: '/#ask' }, ...navLinks.slice(2), { name: 'Investors', path: '/investors' }].map((link, i) => (
               <Link key={link.name} to={link.path} className="mm-link" style={{ animationDelay: `${60 + i * 55}ms` }}>
                 {link.name}
                 <ArrowRight size={18} aria-hidden />

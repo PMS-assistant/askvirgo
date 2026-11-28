@@ -1,138 +1,119 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
-  AlertTriangle, ArrowUp, BedDouble, CalendarX, Check, Mail, MessageCircle, Network, PoundSterling,
-  TrendingUp, Users, BarChart3, Inbox,
+  AlertTriangle, ArrowUp, BedDouble, CalendarX, Check, Inbox, Mail, Network, PoundSterling, TrendingUp, Users,
 } from 'lucide-react';
 import { prefersReducedMotion } from '../../lib/motion';
 
-/* "Inside Virgo" on phones (≤760px). The desktop demo is a wide app window
-   with a cursor; on a phone that meant a tall page to scroll through. This is
-   the same story built for a phone screen: three screens that fit without
-   scrolling, with story-style tabs that move on by themselves (and can be
-   tapped).
+/* Phones only (≤760px; HomePage picks these over the desktop ProductTour).
 
-   1 Briefing: the GM's morning (virgo.pdf §4): occupancy, RevPAR, OTA share,
-     revenue, the next 14 nights, and what needs her. Room 214 won't be ready
-     for Ms Patel at 14:00 (UC-2); Virgo drafts a message to the head
-     housekeeper and Sarah presses Send (UC-19, R10).
-   2 Ask Virgo: "Why is revenue down this week when occupancy hasn't moved?"
-     (UC-6): one answer with figures, sources and the period, and it says what
-     isn't connected rather than guessing (§3).
-   3 Guest inbox: breakfast answered from the hotel's notes (UC-14); a
-     heating complaint goes to the duty manager and is logged for the owner
-     (UC-15, R7, R8); Virgo drafts a note to maintenance (UC-20); one switch
-     stops automatic replies (R9).
+   MobileBriefing, "Inside Virgo": the general manager's morning as one calm
+   dashboard that fits a phone screen (virgo.pdf §4): occupancy, RevPAR, OTA
+   share, revenue, the next 14 nights, what needs her today (UC-2 room 214,
+   UC-4 cancellations, UC-17 slow check-in) and the guest inbox at a glance
+   (UC-14, UC-15, R9). Nothing plays on its own beyond the figures counting in
+   once; drafting a message is a button the manager would press (R10).
 
-   Nothing is written into the PMS or any connected system (R1). All figures
-   are sample data for the fictional Meridian, the same as the desktop demo;
-   sources are named by category. It pauses off screen; under reduced motion
-   each screen shows its finished state and nothing moves on by itself. */
+   MobileAsk, "Ask Virgo": a chat in the style people know from AI
+   assistants. A question goes in, Virgo shows which systems it is reading,
+   then answers once with the figures, the sources and the period (R3). Four
+   questions play in turn, and any of them can be tapped. Read-only throughout
+   (R1): the RMS rate is shown as a suggestion, not applied.
 
-const SCREENS = [
-  { key: 'brief', label: 'Briefing', title: 'Today’s Briefing', icon: BarChart3, secs: 10 },
-  { key: 'ask', label: 'Ask Virgo', title: 'Ask Virgo', icon: MessageCircle, secs: 10 },
-  { key: 'inbox', label: 'Guest inbox', title: 'Guest inbox', icon: Inbox, secs: 11 },
-] as const;
+   All figures are sample data for the fictional Meridian (the same as the
+   desktop demo); sources are named by category, never by vendor. Under
+   reduced motion everything shows finished and nothing moves on by itself. */
 
 // Same figures as the desktop demo.
 const ON_BOOKS = [82, 58, 71, 84, 88, 64, 60, 55, 66, 79, 91, 86, 61, 57];
 const LOW = 60;
-const QUESTION = 'Why is revenue down this week when occupancy hasn’t moved?';
-const ANSWER = 'More bookings came through online travel agents, 58% against 41%, so commission rose £1,140 and average rate slipped £6.';
-const ANSWER_WORDS = ANSWER.split(' ');
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
 const ease = (x: number) => 1 - Math.pow(1 - x, 3);
-const on = (cond: boolean, base: string) => (cond ? `${base} mt-on` : base);
 
-export default function MobileTour() {
-  const rootRef = useRef<HTMLElement>(null);
-  const [tab, setTab] = useState(0);
+/* A clock in seconds that only runs while the element is on screen. */
+function useOnScreenClock(ref: RefObject<HTMLElement>, enabled: boolean) {
   const [t, setT] = useState(0);
-  const [still] = useState(() => prefersReducedMotion());
-  const visible = useRef(false);
-  const startRef = useRef(0);
-  const tRef = useRef(0);
-  tRef.current = t;
-
-  // Run the clock only while the section is on screen.
   useEffect(() => {
-    if (still) return;
-    const root = rootRef.current;
-    if (!root) return;
-    let raf = 0, last = 0;
+    const el = ref.current;
+    if (!el || !enabled) return;
+    let raf = 0, last = 0, prev = 0, acc = 0, visible = false;
     const tick = (now: number) => {
-      if (now - last > 80) { last = now; setT((now - startRef.current) / 1000); }
-      raf = visible.current ? requestAnimationFrame(tick) : 0;
+      acc += Math.min(0.1, (now - prev) / 1000);
+      prev = now;
+      if (now - last > 70) { last = now; setT(acc); }
+      raf = visible ? requestAnimationFrame(tick) : 0;
     };
     const io = new IntersectionObserver(entries => {
-      const was = visible.current;
-      visible.current = entries[entries.length - 1].isIntersecting;
-      if (visible.current && !was) {
-        startRef.current = performance.now() - tRef.current * 1000;
-        raf = requestAnimationFrame(tick);
-      }
-    }, { threshold: 0.3 });
-    io.observe(root);
+      const was = visible;
+      visible = entries[entries.length - 1].isIntersecting;
+      if (visible && !was) { prev = performance.now(); raf = requestAnimationFrame(tick); }
+    }, { threshold: 0.35 });
+    io.observe(el);
     return () => { cancelAnimationFrame(raf); io.disconnect(); };
-  }, [still]);
+  }, [ref, enabled]);
+  return t;
+}
 
-  // Move on to the next screen when this one has played.
-  useEffect(() => {
-    if (still || t < SCREENS[tab].secs) return;
-    startRef.current = performance.now();
-    setT(0);
-    setTab(i => (i + 1) % SCREENS.length);
-  }, [t, tab, still]);
+/* ================= Inside Virgo: the briefing ================= */
 
-  const go = (i: number) => {
-    startRef.current = performance.now();
-    setT(0);
-    setTab(i);
-  };
-
-  // Under reduced motion every screen shows its finished state.
-  const time = still ? 99 : t;
-  const screen = SCREENS[tab];
+export function MobileBriefing() {
+  const ref = useRef<HTMLElement>(null);
+  const [still] = useState(() => prefersReducedMotion());
+  const clock = useOnScreenClock(ref, !still);
+  const k = still ? 1 : ease(clamp((clock - 0.2) / 1.4));
 
   return (
-    <section id="product" ref={rootRef} className="mt">
+    <section id="product" ref={ref} className="mt">
       <div className="mt-inner">
         <h2 className="mt-h">Inside Virgo.</h2>
 
-        <div className="mt-app" role="group" aria-label="Virgo on a phone, with sample data">
+        <div className="mt-app" role="group" aria-label="Virgo’s morning briefing on a phone, with sample data">
           <div className="mt-top">
             <span className="mt-logo" aria-hidden />
-            <b>{screen.title}</b>
+            <b>Today’s Briefing</b>
             <span className="mt-sample">Sample data</span>
             <span className="mt-avatar" title="Sarah · General manager" aria-hidden>S</span>
           </div>
 
-          <div className="mt-tabs" role="tablist" aria-label="Screens">
-            {SCREENS.map((s, i) => {
-              const Icon = s.icon;
-              const fill = i < tab ? 1 : i > tab ? 0 : still ? 1 : clamp(time / s.secs);
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={i === tab}
-                  className={i === tab ? 'mt-tab mt-tab-on' : 'mt-tab'}
-                  onClick={() => go(i)}
-                >
-                  <span className="mt-tab-l"><Icon size={14} aria-hidden />{s.label}</span>
-                  <span className="mt-bar" aria-hidden><i style={{ transform: `scaleX(${fill})` }} /></span>
-                </button>
-              );
-            })}
-          </div>
+          <div className="mt-pane">
+            <p className="mt-greet">
+              <span>07:00 · Saturday 25 October</span>
+              Good morning, Sarah. You’re at 82% tonight, and <em>three things need you</em>.
+            </p>
 
-          <div className="mt-screen" key={screen.key} role="tabpanel" aria-label={screen.label}>
-            {screen.key === 'brief' && <Briefing t={time} />}
-            {screen.key === 'ask' && <Ask t={time} />}
-            {screen.key === 'inbox' && <GuestInbox t={time} />}
+            <div className="mt-kpis">
+              <Kpi icon={<BedDouble size={13} />} label="Occupancy" value={`${Math.round(82 * k)}%`} note="▲ 4 pts" src="PMS" />
+              <Kpi icon={<TrendingUp size={13} />} label="RevPAR" value={`£${(89.4 * k).toFixed(2)}`} note="▲ 9%" src="PMS" />
+              <Kpi icon={<Network size={13} />} label="Through OTAs" value={`${Math.round(58 * k)}%`} note="was 41%" warn src="Channel mgr" />
+              <Kpi icon={<PoundSterling size={13} />} label="Revenue, month" value={`£${Math.round(47200 * k).toLocaleString('en-GB')}`} note="▲ 18%" src="Accounting" />
+            </div>
+
+            <div className="mt-block">
+              <div className="mt-block-h"><b>Next 14 nights</b><span>PMS · % of rooms booked</span></div>
+              <div className="mt-bars" role="img" aria-label="Occupancy on the books for the next 14 nights: 82% tonight, lowest 55% on Saturday 1st">
+                {ON_BOOKS.map((v, i) => (
+                  <i
+                    key={i}
+                    className={i === 0 ? 'mt-b mt-b-now' : v < LOW ? 'mt-b mt-b-low' : 'mt-b'}
+                    style={{ height: `${v}%`, transform: `scaleY(${still ? 1 : ease(clamp((clock - 0.4 - i * 0.04) / 0.8))})` }}
+                  />
+                ))}
+              </div>
+              <div className="mt-x"><span>Tonight</span><span>Sat 1 · 55%</span><span>Fri 7</span></div>
+            </div>
+
+            <div className="mt-block mt-need">
+              <div className="mt-block-h"><b>Needs you today</b><span className="mt-count">3</span></div>
+              <Row tone="mt-r-red" icon={<AlertTriangle size={14} />} title="Room 214 isn’t ready for Ms Patel" meta="Due 14:00 · PMS, Staff rota" action={<><Mail size={12} aria-hidden />Draft</>} />
+              <Row tone="mt-r-amber" icon={<CalendarX size={14} />} title="Saturday cancellations 3× normal" meta="One online travel agent · Channel manager" />
+              <Row tone="mt-r-steel" icon={<Users size={14} />} title="Slow check-in, raised 4 times" meta="2 messages, 2 reviews this week" />
+            </div>
+
+            <div className="mt-inbox-line">
+              <Inbox size={14} aria-hidden />
+              <span><b>Guest inbox</b> 1 answered by Virgo · 1 with the duty manager</span>
+              <span className="mt-switch" aria-label="Auto-replies on">Auto <i /></span>
+            </div>
           </div>
         </div>
       </div>
@@ -140,134 +121,155 @@ export default function MobileTour() {
   );
 }
 
-/* ---------- 1 · Briefing ---------- */
-function Briefing({ t }: { t: number }) {
-  const k = ease(seg(t, 0.3, 1.8));
-  const sent = t > 7.4;
-  return (
-    <div className="mt-pane">
-      <p className="mt-greet">Good morning, Sarah. You’re at <u>82%</u> tonight, and <em>three things need you</em>.</p>
-
-      <div className="mt-kpis">
-        <Kpi tone="mt-k-sky" icon={<BedDouble size={13} />} label="Occupancy" value={`${Math.round(82 * k)}%`} note="▲ 4 pts" src="PMS" />
-        <Kpi tone="mt-k-mint" icon={<TrendingUp size={13} />} label="RevPAR" value={`£${(89.4 * k).toFixed(2)}`} note="▲ 9%" src="PMS" />
-        <Kpi tone="mt-k-amber" icon={<Network size={13} />} label="Through OTAs" value={`${Math.round(58 * k)}%`} note="was 41%" warn src="Channel manager" />
-        <Kpi tone="mt-k-coral" icon={<PoundSterling size={13} />} label="Revenue, month" value={`£${Math.round(47200 * k).toLocaleString('en-GB')}`} note="▲ 18%" src="Accounting" />
-      </div>
-
-      <div className="mt-chart">
-        <div className="mt-chart-h"><b>Next 14 nights</b><span>PMS · % of rooms booked</span></div>
-        <div className="mt-bars" aria-label="Occupancy on the books for the next 14 nights" role="img">
-          {ON_BOOKS.map((v, i) => (
-            <i
-              key={i}
-              className={i === 0 ? 'mt-b mt-b-now' : v < LOW ? 'mt-b mt-b-low' : 'mt-b'}
-              style={{ height: `${v}%`, transform: `scaleY(${ease(seg(t, 0.6 + i * 0.05, 1.5 + i * 0.05))})` }}
-            />
-          ))}
-        </div>
-        <div className="mt-chart-x"><span>Tonight</span><span>Sat 1</span><span>Fri 7</span></div>
-      </div>
-
-      <div className="mt-need">
-        <div className="mt-need-h"><b>Needs you today</b><span>3</span></div>
-        <div className={on(t > 2.4, 'mt-alert')}>
-          <AlertTriangle size={15} aria-hidden />
-          <div>
-            <span className="mt-alert-tag">Urgent · Due 14:00</span>
-            <b>Room 214 isn’t ready for Ms Patel</b>
-            <span className="mt-src">PMS · Staff rota</span>
-          </div>
-        </div>
-        <div className="mt-mini">
-          <span><CalendarX size={13} aria-hidden />Saturday cancellations 3× normal</span>
-          <span><Users size={13} aria-hidden />Slow check-in raised 4 times</span>
-        </div>
-      </div>
-
-      {/* Virgo drafts; Sarah sends. Nothing goes into the PMS. */}
-      <div className={on(t > 3.8 && t < 9.4, 'mt-sheet')} aria-hidden={!(t > 3.8 && t < 9.4)}>
-        <span className="mt-grab" />
-        <div className="mt-sheet-h"><Mail size={14} aria-hidden /><b>To Maria · Head housekeeper</b></div>
-        <p>Ms Patel arrives at 14:00 and room 214 is still waiting to be cleaned. Could 214 go first? Thanks, Sarah</p>
-        <div className="mt-sheet-f">
-          <span>Drafted by Virgo. Nothing is sent until you press Send.</span>
-          <span className={sent ? 'mt-sent' : t > 6.6 ? 'mt-send' : undefined}>{sent ? <><Check size={13} aria-hidden /> Sent</> : 'Send'}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Kpi({ tone, icon, label, value, note, src, warn }: {
-  tone: string; icon: React.ReactNode; label: string; value: string; note: string; src: string; warn?: boolean;
+function Kpi({ icon, label, value, note, src, warn }: {
+  icon: ReactNode; label: string; value: string; note: string; src: string; warn?: boolean;
 }) {
   return (
-    <div className={`mt-kpi ${tone}`}>
+    <div className="mt-kpi">
       <span className="mt-kpi-l">{icon}{label}</span>
       <b>{value}</b>
-      <span className="mt-kpi-n"><em className={warn ? 'mt-warn' : 'mt-up'}>{note}</em> {src}</span>
+      <span className="mt-kpi-n"><em className={warn ? 'mt-warn' : 'mt-up'}>{note}</em> · {src}</span>
     </div>
   );
 }
 
-/* ---------- 2 · Ask Virgo ---------- */
-function Ask({ t }: { t: number }) {
-  const typed = Math.round(seg(t, 0.4, 2.6) * QUESTION.length);
-  const asked = t > 2.9;
-  const words = Math.round(seg(t, 4.6, 7.0) * ANSWER_WORDS.length);
+function Row({ tone, icon, title, meta, action }: { tone: string; icon: ReactNode; title: string; meta: string; action?: ReactNode }) {
   return (
-    <div className="mt-pane mt-ask">
-      <div className={on(asked, 'mt-q')}>{QUESTION}</div>
-      <div className="mt-reading">
-        <span className={on(t > 3.2, 'mt-chip')}>Reading PMS</span>
-        <span className={on(t > 3.6, 'mt-chip')}>Reading Channel manager</span>
-        <span className={on(t > 4.0, 'mt-chip mt-chip-off')}>Competitor rates · not connected</span>
-      </div>
-      <div className={on(t > 4.4, 'mt-a')}>
-        <span className="mt-a-meta">One answer from 2 systems · 20–26 Oct against 13–19 Oct</span>
-        <p>{ANSWER_WORDS.map((w, i) => <span key={i} className={i < words ? 'mt-w mt-on' : 'mt-w'}>{w} </span>)}</p>
-        <div className={on(t > 7.3, 'mt-notes')}>
-          <span><em>1</em>Channel manager · booking source</span>
-          <span><em>2</em>Channel manager · commission</span>
-          <span><em>3</em>PMS · ADR £96 against £102</span>
+    <div className={`mt-row ${tone}`}>
+      <span className="mt-row-i" aria-hidden>{icon}</span>
+      <span className="mt-row-t"><b>{title}</b><span>{meta}</span></span>
+      {action && <span className="mt-row-a">{action}</span>}
+    </div>
+  );
+}
+
+/* ================= Ask Virgo: the chat ================= */
+
+type Ask = { q: string; reads: string[]; a: string; facts: [string, string][]; period: string; note?: string };
+
+const ASKS: Ask[] = [
+  {
+    q: 'Why is revenue down this week when occupancy hasn’t moved?',
+    reads: ['PMS', 'Channel manager'],
+    a: 'More bookings came through online travel agents, 58% against 41%, so commission rose £1,140 and the average rate slipped £6.',
+    facts: [['OTA share', '58%'], ['Commission', '+£1,140'], ['Average rate', '£96']],
+    period: '20–26 Oct against 13–19 Oct',
+    note: 'Competitor rates aren’t connected, so they aren’t part of this answer.',
+  },
+  {
+    q: 'What did Saturday’s full house actually make us?',
+    reads: ['PMS', 'Channel manager', 'Accounting'],
+    a: 'All 64 rooms sold for £9,860. After £1,480 in commission and £2,150 in staff and running costs, Saturday contributed £6,230.',
+    facts: [['Room revenue', '£9,860'], ['Commission', '£1,480'], ['Left', '£6,230']],
+    period: 'Saturday 18 October',
+  },
+  {
+    q: 'Which nights next week should I watch?',
+    reads: ['PMS', 'RMS'],
+    a: 'Friday 31st and Saturday 1st are soft: 60% and 55% on the books, both behind last year. Your RMS suggests £94 for Saturday against £104 on sale.',
+    facts: [['Fri 31', '60%'], ['Sat 1', '55%'], ['RMS rate', '£94']],
+    period: 'Next 14 nights, against the same time last year',
+    note: 'A suggestion only. Virgo doesn’t change rates; that stays your call.',
+  },
+  {
+    q: 'Who owes us money, and how old is it?',
+    reads: ['Accounting'],
+    a: '£8,420 across 11 invoices. £5,100 is under 30 days, £2,240 is 30 to 60 days, and £1,080 from one corporate account is over 90 days.',
+    facts: [['Under 30 days', '£5,100'], ['30–60 days', '£2,240'], ['Over 90 days', '£1,080']],
+    period: 'Open invoices at 25 October',
+  },
+];
+
+// Timeline of one exchange, in seconds.
+const TYPE_END = 2.2, SENT = 2.5, READ_EACH = 0.7, HOLD = 5.5;
+const words = (s: string) => s.split(' ');
+
+export function MobileAsk() {
+  const ref = useRef<HTMLElement>(null);
+  const [still] = useState(() => prefersReducedMotion());
+  const clock = useOnScreenClock(ref, !still);
+  const [n, setN] = useState(0);
+  const [base, setBase] = useState(0);
+
+  const ask = ASKS[n];
+  const readEnd = SENT + 0.3 + ask.reads.length * READ_EACH;
+  const answerEnd = readEnd + 0.4 + words(ask.a).length * 0.06;
+  const total = answerEnd + HOLD;
+  const t = still ? 99 : clock - base;
+
+  // Move on to the next question once this one has been read.
+  useEffect(() => {
+    if (still || t < total) return;
+    setBase(clock);
+    setN(i => (i + 1) % ASKS.length);
+  }, [t, total, clock, still]);
+
+  const pick = (i: number) => { setBase(clock); setN(i); };
+
+  const typed = Math.round(clamp(t / TYPE_END) * ask.q.length);
+  const sent = t >= SENT;
+  const shownWords = Math.round(clamp((t - readEnd - 0.4) / (answerEnd - readEnd - 0.4)) * words(ask.a).length);
+  const done = t >= answerEnd;
+
+  return (
+    <section id="ask" ref={ref} className="ma">
+      <div className="ma-inner">
+        <div className="ma-head">
+          <h2>Ask Virgo.</h2>
+          <p>Ask anything about your hotel. Virgo reads the PMS, accounts, RMS and channel manager, and gives you one answer with its sources.</p>
         </div>
-        <span className={on(t > 7.9, 'mt-caveat')}>Competitor rates aren’t connected, so they aren’t part of this answer.</span>
-      </div>
-      <div className={asked ? 'mt-askbar' : 'mt-askbar mt-typing'}>
-        <span>{asked ? 'Ask Virgo anything about your hotel' : QUESTION.slice(0, typed)}{!asked && <i className="mt-caret" />}</span>
-        <span className="mt-go"><ArrowUp size={14} aria-hidden /></span>
-      </div>
-    </div>
-  );
-}
 
-/* ---------- 3 · Guest inbox ---------- */
-function GuestInbox({ t }: { t: number }) {
-  const sw = t > 9.2;
-  return (
-    <div className="mt-pane mt-inbox">
-      <div className={on(t > 0.3, 'mt-thread')}>
-        <div className="mt-thread-h"><b>Room 108</b><span className={t > 2.2 ? 'mt-st mt-st-ok' : 'mt-st'}>{t > 2.2 ? 'Answered by Virgo' : 'New'}</span></div>
-        <div className="mt-msg mt-g">What time is breakfast?</div>
-        <div className={on(t > 1.8, 'mt-msg mt-v')}>Breakfast is 7 to 10am in the Garden Room.</div>
-        <span className={on(t > 2.4, 'mt-sys mt-sys-ok')}>Answered from your hotel’s notes</span>
-      </div>
+        <div className="ma-chat" role="group" aria-label="A sample conversation with Virgo, with sample data">
+          <div className="ma-thread" key={n}>
+            {sent && <div className="ma-q">{ask.q}</div>}
 
-      <div className={on(t > 3.2, 'mt-thread')}>
-        <div className="mt-thread-h"><b>Room 312</b><span className="mt-st mt-st-danger">Needs a person</span></div>
-        <div className="mt-msg mt-g">Hi, the heating in our room isn’t working and it’s freezing.</div>
-        <div className={on(t > 4.6, 'mt-msg mt-v')}>Sorry about that. I’ve passed this to our duty manager, who’ll be with you shortly.</div>
-        <span className={on(t > 5.2, 'mt-sys')}>Sent to the duty manager · Logged for the owner</span>
-        <span className={on(t > 6.4, 'mt-sys mt-sys-ok')}>
-          {t > 7.8 ? <><Check size={12} aria-hidden /> Maintenance told · 06:35</> : <><Mail size={12} aria-hidden /> Drafted to maintenance · Send</>}
-        </span>
-      </div>
+            {sent && (
+              <div className="ma-reads" aria-label="Systems Virgo read">
+                {ask.reads.map((r, i) => {
+                  const at = SENT + 0.3 + i * READ_EACH;
+                  const read = t >= at + READ_EACH;
+                  return (
+                    <span key={r} className={read ? 'ma-read ma-read-done' : t >= at ? 'ma-read ma-read-on' : 'ma-read'}>
+                      {read ? <Check size={11} aria-hidden /> : <i aria-hidden />}
+                      {read ? `Read ${r}` : `Reading ${r}`}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
 
-      <div className="mt-switch-row">
-        <span className={on(sw, 'mt-switch')}>Auto-replies <i /></span>
-        <span className={on(sw, 'mt-tip')}>One switch stops every automatic reply</span>
+            {t >= readEnd + 0.3 && (
+              <div className="ma-a">
+                <span className="ma-a-who"><span className="mt-logo" aria-hidden />Virgo</span>
+                <p>{words(ask.a).map((w, i) => <span key={i} className={i < shownWords ? 'ma-w ma-w-on' : 'ma-w'}>{w} </span>)}</p>
+                <div className={done ? 'ma-facts ma-show' : 'ma-facts'}>
+                  {ask.facts.map(([l, v]) => <span key={l}><em>{l}</em><b>{v}</b></span>)}
+                </div>
+                <div className={done ? 'ma-src ma-show' : 'ma-src'}>
+                  <span>{ask.reads.join(' · ')}</span>
+                  <span>{ask.period}</span>
+                </div>
+                {ask.note && <p className={done ? 'ma-note ma-show' : 'ma-note'}>{ask.note}</p>}
+              </div>
+            )}
+          </div>
+
+          <div className="ma-foot">
+            <div className="ma-chips">
+              {ASKS.map((x, i) => (
+                <button key={x.q} type="button" className={i === n ? 'ma-chip ma-chip-on' : 'ma-chip'} onClick={() => pick(i)}>
+                  {x.q}
+                </button>
+              ))}
+            </div>
+            <div className={!sent ? 'ma-prompt ma-prompt-on' : 'ma-prompt'}>
+              <span>{!sent ? <>{ask.q.slice(0, typed)}<i className="mt-caret" /></> : 'Ask anything'}</span>
+              <span className="ma-go" aria-hidden><ArrowUp size={15} /></span>
+            </div>
+            <span className="ma-sample">Sample data · Read-only on your systems</span>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

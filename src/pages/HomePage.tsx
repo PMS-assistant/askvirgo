@@ -1,7 +1,7 @@
 import Hero from '../components/home/Hero';
 import VirgoIntro from '../components/home/VirgoIntro';
 import ProductTour from '../components/home/ProductTour';
-import MobileTour from '../components/home/MobileTour';
+import { MobileBriefing, MobileAsk } from '../components/home/MobileTour';
 import { useIsPhone } from '../lib/useIsPhone';
 import LogoRunner from '../components/home/LogoRunner';
 import HowVirgoWorks from '../components/home/HowVirgoWorks';
@@ -25,8 +25,9 @@ export default function HomePage() {
       <VirgoIntro />
 
       {/* Inside Virgo: an automatic tour of the real product's screens. Phones
-          get their own version that fits one screen (MobileTour). */}
-      {phone ? <MobileTour /> : <ProductTour />}
+          get their own two sections instead (MobileTour.tsx): the morning
+          briefing as one dashboard, then "Ask Virgo", a chat. */}
+      {phone ? <><MobileBriefing /><MobileAsk /></> : <ProductTour />}
 
       {/* The PMS logos, scrolling continuously. No heading. */}
       <LogoRunner />
